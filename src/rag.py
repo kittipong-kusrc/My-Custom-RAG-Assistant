@@ -20,17 +20,17 @@ def cosine_similarity(vec_a, vec_b):
 
 
 # 2. โหลดคลังความรู้ (Knowledge Base) และแปลงทุกบรรทัดเป็น Vector
-print("กำลังโหลดและสร้างฐานข้อมูล Vector...")
+print("กำลังเปิดคู่มือนักศึกษาและประมวลผล...")
 with open("data/knowledge.txt", "r", encoding="utf-8") as f:
   chunks = [line.strip() for line in f if line.strip()]
 
 chunk_vectors = [get_embedding(c) for c in chunks]
-print(f"พร้อมใช้งาน! โหลดคลังความรู้ทั้งหมด {len(chunks)} รายการ\n")
+print(f"พร้อมให้ถาม! อิงจากข้อมูลทั้งหมด {len(chunks)} ข้อ ในคู่มือนักศึกษา\n")
 
 # 3. ลูปรับคำถามจากผู้ใช้
 while True:
-  question = input("ถามคำถาม (พิมพ์ 'exit' เพื่อออก): ")
-  if question.lower() == "exit":
+  question = input("ถามคำถามพี่ได้เลยน้อง (พิมพ์ 'หมดคำถามครับ' เพื่อปิด): ")
+  if question.lower() == "หมดคำถามครับ":
     break
 
   # --- [R] Retrieval: ค้นหาข้อมูลที่ความหมายใกล้เคียงที่สุด ---
@@ -46,7 +46,7 @@ while True:
   top_results = scores[:TOP_K]
 
   # แสดงผลลัพธ์จาก Semantic Search ให้เห็นก่อนส่งเข้า LLM
-  print("\n--- ผลลัพธ์จาก Semantic Search (Top-K) ---")
+  print("\n--- ผลลัพธ์จากคู่มือนักศึกษา---")
   context_lines = []
   for sim, text in top_results:
     print(f"  [{sim:.4f}] {text}")
@@ -56,13 +56,18 @@ while True:
 
   # ด่านคัดกรองความมั่นใจ (Confidence Threshold)
   if top_results[0][0] < THRESHOLD:
-    print("\n--- คำตอบจาก AI (LLM) ---")
-    print("คำถามไม่ชัดเจนหรือข้อมูลไม่เพียงพอ กรุณาระบุรายละเอียดเพิ่มเติมครับ")
+    print("\n--- คำตอบจากรุ่นพี่ ---")
+    print("คำถามน้องไม่ชัดเจนหรือข้อมูลไม่เพียงพอ บอกรายละเอียดเพิ่มเติมหน่อยครับ")
     print("-" * 50 + "\n")
     continue
 
   # --- [A] Augment: นำข้อมูลที่ค้นได้มายัดใส่ Prompt ---
-  prompt = f"""คุณคือผู้ช่วยตอบคำถาม จงนำ "ข้อมูลอ้างอิง" ด้านล่างมาตอบคำถามผู้ใช้ให้เข้าใจง่ายและตรงประเด็นที่สุด (สามารถเชื่อมโยงคำที่ความหมายใกล้เคียงกันได้ เช่น โรงเรียน/มหาวิทยาลัย, นักเรียน/นักศึกษา) ห้ามแต่งข้อมูลอื่นที่ไม่มีอยู่จริง
+prompt = f"""
+คุณคือรุ่นพี่ที่ช่วยตอบคำถามเกี่ยวกับคู่มือนักศึกษา
+ตอบเป็นภาษาไทย สุภาพ กระชับ และอ้างอิงเฉพาะข้อมูลอ้างอิงด้านล่างเท่านั้น
+ถ้าข้อมูลอ้างอิงไม่มีคำตอบ หรือไม่เพียงพอ ให้ตอบว่า
+"ไม่พบข้อมูลเพียงพอในคลังความรู้"
+ห้ามเดาหรือแต่งกฎ เวลา ค่าปรับ หรือรายละเอียดเพิ่มเติม
 
 ข้อมูลอ้างอิง:
 {context}
@@ -70,8 +75,8 @@ while True:
 คำถาม: {question}
 คำตอบ:"""
 
-  # --- [G] Generation: ส่งให้ LLM สรุปคำตอบ ---
-  print("\n--- คำตอบจาก AI (LLM) ---")
-  response = ollama.generate(model=LLM_MODEL, prompt=prompt)
-  print(response["response"].strip())
-  print("-" * 50 + "\n")
+# --- [G] Generation: ส่งให้ LLM สรุปคำตอบ ---
+print("\n--- คำตอบจากรุ่นพี่ ---")
+response = ollama.generate(model=LLM_MODEL, prompt=prompt)
+print(response["response"].strip())
+print("-" * 50 + "\n")
